@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.DS_Store
+.env
+.env.*
+
+# Personal cards and Apple Health exports
+chrisherczeg/
+victory-lap-*.png
+apple_health_export/
+workout-routes/
+electrocardiograms/
+*.zip
+*.xml
+*.gpx
+*.csv
+*.fit
+*.tcx

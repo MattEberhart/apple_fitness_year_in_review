@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111312" />
+    <title>Victory Lap — Fitness Year in Review</title>
+  </head>
+  <body>
+    <main>
+      <header class="masthead">
+        <div class="brand"><span class="mark" aria-hidden="true">↗</span> VICTORY LAP</div>
+      </header>
+      <section id="landing">
+        <div class="hero">
+          <div class="intro">
+            <p class="eyebrow">APPLE FITNESS / YEAR IN REVIEW</p>
+            <h1>A year<br />in <em>motion.</em></h1>
+            <p class="lede">The miles, the workouts, the days you showed up. Turn your Apple Fitness history into stories worth sharing.</p>
+            <div class="drop" id="drop">
+              <label class="upload" for="file">Choose Health export <span aria-hidden="true">↗</span></label>
+              <input id="file" type="file" accept=".zip,.xml" />
+              <p>Drop your ZIP or XML here. Nothing is uploaded.</p>
+            </div>
+            <button type="button" class="text-button" id="demo">Try with sample data <span aria-hidden="true">→</span></button>
+            <details>
+              <summary>Where do I get my Apple Health export?</summary>
+              <p>On your iPhone, open Health, tap your profile picture, then tap Export All Health Data. AirDrop the ZIP to your Mac and select it here.</p>
+            </details>
+          </div>
+          <div class="preview-wrap" aria-hidden="true"><div id="preview"></div></div>
+        </div>
+      </section>
+      <section id="results" hidden aria-labelledby="results-title">
+        <div class="results-header">
+          <div>
+            <p class="eyebrow" id="dataset">YOUR FITNESS RECAP</p>
+            <h1 id="results-title" tabindex="-1">Your victory lap.</h1>
+          </div>
+          <button type="button" class="text-button" id="reset">← Start over</button>
+        </div>
+        <div class="studio">
+          <div id="story" class="story" role="img"></div>
+          <div class="controls">
+            <label for="year">Recap year</label>
+            <select id="year"></select>
+            <p class="eyebrow" id="position"></p>
+            <h2 id="story-name"></h2>
+            <div class="navigation">
+              <button type="button" id="previous" aria-label="Previous card">←</button>
+              <button type="button" id="next" aria-label="Next card">→</button>
+            </div>
+            <button type="button" id="download" class="upload">Download PNG <span aria-hidden="true">↓</span></button>
+            <p class="caption">1080 × 1920 · Instagram Story size</p>
+            <p class="caption">Run and walk miles come from recorded workouts. All-day distance and steps are estimates from Apple Health samples.</p>
+          </div>
+        </div>
+      </section>
+      <p id="status" role="status" hidden></p>
+      <p id="error" role="alert" hidden></p>
+      <button type="button" class="text-button" id="cancel" hidden>Cancel import</button>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "fitness-year-in-review",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@zip.js/zip.js": "^2.8.11"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}
