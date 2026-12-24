@@ -366,7 +366,7 @@ deck.addEventListener('scroll', () => {
     byId('swipe-hint').hidden = true;
   }
 }, { passive: true });
-deck.addEventListener('animationend', event => { if (event.target === deck) deck.classList.remove('nudge'); });
+deck.addEventListener('animationend', event => { if (event.animationName === 'nudge') deck.classList.remove('nudge'); });
 new ResizeObserver(() => deck.scrollTo({ left: index * deck.clientWidth, behavior: 'instant' })).observe(deck);
 results.addEventListener('keydown', event => {
   if (event.target === yearInput || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;

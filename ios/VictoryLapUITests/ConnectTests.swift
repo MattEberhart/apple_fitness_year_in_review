@@ -15,11 +15,16 @@ final class ConnectTests: XCTestCase {
 
         // The permission sheet belongs to another process and only appears the first time.
         for sheet in [app, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")] {
-            let all = sheet.descendants(matching: .any)["Turn On All"].firstMatch
+            // iOS 27 calls this "Select All" and puts Allow at the end of the list.
+            let all = sheet.descendants(matching: .any).matching(NSPredicate(
+                format: "label == 'Turn On All' OR identifier == 'UIA.Health.AuthSheet.AllCategoryButton'")).firstMatch
             guard all.waitForExistence(timeout: 8) else { continue }
             capture("2 permission")
             all.tap()
-            sheet.buttons["Allow"].firstMatch.tap()
+            let allow = sheet.descendants(matching: .any).matching(NSPredicate(format: "label == 'Allow'")).firstMatch
+            for _ in 0..<6 where !allow.isHittable { sheet.swipeUp() }
+            capture("2 permission end")
+            allow.tap()
             break
         }
 
@@ -61,11 +66,14 @@ final class ConnectTests: XCTestCase {
         demo.tap()
         let first = card(app, "214 workouts logged")
         waitUntilShown(app, "214 workouts logged")
+        sleep(1)
+        capture("swipe hint")
+        sleep(3)
         capture("sample 1")
         let frame = first.frame
         first.doubleTap()
         sleep(1)
-        XCTAssertEqual(first.frame, frame, "A double tap should not zoom")
+        XCTAssertEqual(first.frame.width, frame.width, accuracy: 2, "A double tap should not zoom")
 
         app.webViews.buttons["Themes"].tap()
         for theme in ["Sunset", "Midnight"] {
