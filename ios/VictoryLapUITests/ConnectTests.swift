@@ -37,11 +37,16 @@ final class ConnectTests: XCTestCase {
         card(app, "3 days in your best streak").swipeRight()
         XCTAssertTrue(card(app, "20,345 steps taken").waitForExistence(timeout: 5), app.debugDescription)
 
-        let share = app.webViews.buttons["Share card"]
-        XCTAssertTrue(share.isHittable, "Share should be visible without scrolling")
-        share.tap()
-        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 15), app.debugDescription)
-        capture("5 share")
+        for (button, name) in [("This card", "5 share card"), ("All cards", "6 share all"), ("Share slideshow", "7 share video")] {
+            let share = app.webViews.buttons[button]
+            XCTAssertTrue(share.waitForExistence(timeout: 5) && share.isHittable, "\(button) should not need scrolling")
+            share.tap()
+            let sheet = app.otherElements["ActivityListView"]
+            XCTAssertTrue(sheet.waitForExistence(timeout: 30), app.debugDescription)
+            capture(name)
+            sheet.swipeDown(velocity: .fast)
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "The share sheet should close")
+        }
     }
 
     private func card(_ app: XCUIApplication, _ text: String) -> XCUIElement {

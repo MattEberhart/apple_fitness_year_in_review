@@ -7,6 +7,10 @@ struct RecapView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
+        #if DEBUG
+        // UI tests start from the landing page instead of reconnecting.
+        if ProcessInfo.processInfo.arguments.contains("-seedHealth") { configuration.websiteDataStore = .nonPersistent() }
+        #endif
         configuration.setURLSchemeHandler(BundledSite(), forURLScheme: BundledSite.scheme)
         let content = configuration.userContentController
         content.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "victoryLap")
@@ -43,11 +47,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             case "health":
                 return (try await health.read(), nil)
             case "share":
-                guard let name = body["name"] as? String,
-                      let data = (body["png"] as? String).flatMap({ Data(base64Encoded: $0) }) else {
-                    return (nil, "The card image was invalid.")
+                let cards = (body["cards"] as? [[String: String]] ?? []).compactMap { card in
+                    card["png"].flatMap { Data(base64Encoded: $0) }.map { (name: card["name"] ?? "card.png", png: $0) }
                 }
-                try share(data, name: name)
+                guard !cards.isEmpty else { return (nil, "The card images were invalid.") }
+                try await share(cards, videoName: body["video"] as? String)
                 return (true, nil)
             default:
                 return (nil, "Unknown request.")
@@ -57,15 +61,29 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         }
     }
 
-    private func share(_ png: Data, name: String) throws {
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent((name as NSString).lastPathComponent)
-        try png.write(to: url)
+    /// Shares the cards as images, or as one slideshow video when a video name is given.
+    private func share(_ cards: [(name: String, png: Data)], videoName: String?) async throws {
+        // Other apps may still be reading the last share after its sheet closes, so clear it here instead.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Share", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        var files: [URL] = []
+        if let videoName {
+            let url = folder.appendingPathComponent((videoName as NSString).lastPathComponent)
+            try await SlideshowVideo.write(cards.map(\.png), to: url)
+            files = [url]
+        } else {
+            for card in cards {
+                let url = folder.appendingPathComponent((card.name as NSString).lastPathComponent)
+                try card.png.write(to: url)
+                files.append(url)
+            }
+        }
         guard let presenter = webView?.window?.rootViewController, presenter.presentedViewController == nil else {
             return
         }
-        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url) }
+        let sheet = UIActivityViewController(activityItems: files, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = webView
         presenter.present(sheet, animated: true)
     }

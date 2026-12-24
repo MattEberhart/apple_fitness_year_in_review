@@ -1,7 +1,7 @@
 import './style.css';
 import { demoSummary, makeCards, renderCard } from './cards.js';
 import { deduplicateWorkouts, summarize, yearsFor } from './fitness.js';
-import { native, readHealth, shareImage } from './native.js';
+import { native, readHealth, shareCards } from './native.js';
 
 const byId = id => document.getElementById(id);
 const landing = byId('landing');
@@ -17,6 +17,8 @@ const drop = byId('drop');
 const previous = byId('previous');
 const next = byId('next');
 const download = byId('download');
+const shareVideo = byId('share-video');
+const shareAll = byId('share-all');
 const connect = byId('connect');
 let worker;
 let fitness;
@@ -138,11 +140,8 @@ function navigate(delta) {
   renderStory();
 }
 
-async function saveStory() {
-  download.disabled = true;
-  errorMessage.hidden = true;
-  const card = cards[index];
-  const svg = new Blob([renderCard(card, index, cards.length)], { type: 'image/svg+xml;charset=utf-8' });
+async function renderImage(card, position) {
+  const svg = new Blob([renderCard(card, position, cards.length)], { type: 'image/svg+xml;charset=utf-8' });
   const source = URL.createObjectURL(svg);
   try {
     const image = new Image();
@@ -156,23 +155,49 @@ async function saveStory() {
     context.drawImage(image, 0, 0);
     const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!png) throw new Error('The browser could not encode the card.');
-    const name = `victory-lap-${card.year}-${card.name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`;
-    if (native) {
-      await shareImage(name, png);
-      return;
-    }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(png);
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  } catch (error) {
-    showError(`Could not save your card: ${error.message}`);
+    return { png, name: `victory-lap-${card.year}-${card.name.toLowerCase().replace(/[^a-z]+/g, '-')}.png` };
   } finally {
     URL.revokeObjectURL(source);
-    download.disabled = false;
+  }
+}
+
+async function exportCards(action) {
+  const buttons = [download, shareVideo, shareAll];
+  buttons.forEach(button => { button.disabled = true; });
+  errorMessage.hidden = true;
+  try {
+    await action();
+  } catch (error) {
+    showError(`Could not ${native ? 'share' : 'save'} your cards: ${error.message}`);
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+async function saveStory() {
+  const image = await renderImage(cards[index], index);
+  if (native) {
+    await shareCards([image]);
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(image.png);
+  link.download = image.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const renderAll = () => Promise.all(cards.map(renderImage));
+
+async function shareSlideshow() {
+  const label = shareVideo.textContent;
+  shareVideo.textContent = 'Making your video…';
+  try {
+    await shareCards(await renderAll(), `victory-lap-${cards[0].year}.mp4`);
+  } finally {
+    shareVideo.textContent = label;
   }
 }
 
@@ -212,7 +237,9 @@ byId('reset').addEventListener('click', () => {
 yearInput.addEventListener('change', refreshYear);
 previous.addEventListener('click', () => navigate(-1));
 next.addEventListener('click', () => navigate(1));
-download.addEventListener('click', saveStory);
+download.addEventListener('click', () => exportCards(saveStory));
+shareVideo.addEventListener('click', () => exportCards(shareSlideshow));
+shareAll.addEventListener('click', () => exportCards(async () => shareCards(await renderAll())));
 let touch;
 story.addEventListener('touchstart', ({ touches }) => {
   touch = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : undefined;

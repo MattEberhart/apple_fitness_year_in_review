@@ -17,7 +17,7 @@ To get the ZIP, open **Health** on your iPhone, tap your profile picture, then *
 
 ## iPhone app
 
-The app in `ios/` shows the same cards but reads Apple Health directly, so there is no export or ZIP. Tap **Connect Apple Health**, allow access, and share a card from the iPhone share sheet. It needs iOS 17 or later and Xcode 26 or later.
+The app in `ios/` shows the same cards but reads Apple Health directly, so there is no export or ZIP. Tap **Connect Apple Health**, allow access, then share from the iPhone share sheet: one card, all cards as images, or a vertical slideshow video for Stories, Reels, TikTok, and similar apps. It needs iOS 17 or later and Xcode 26 or later.
 
 ```sh
 npm ci
