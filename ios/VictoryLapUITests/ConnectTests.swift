@@ -49,6 +49,23 @@ final class ConnectTests: XCTestCase {
         }
     }
 
+    func testSampleDataWithoutHealthAccess() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-seedHealth"]
+        app.launch()
+        let demo = app.webViews.buttons["Try with sample data"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 20))
+        capture("sample 0")
+        demo.tap()
+        for (index, expected) in ["214 workouts logged", "412.6 running miles", "181.4 walk workout miles",
+                                  "2,845,196 steps taken", "11 days in your best streak"].enumerated() {
+            if index > 0 { app.webViews.buttons["Next card"].tap() }
+            XCTAssertTrue(card(app, expected).waitForExistence(timeout: 5), app.debugDescription)
+            capture("sample \(index + 1)")
+        }
+    }
+
     private func card(_ app: XCUIApplication, _ text: String) -> XCUIElement {
         app.webViews.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch

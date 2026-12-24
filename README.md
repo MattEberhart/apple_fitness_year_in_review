@@ -27,6 +27,8 @@ open ios/VictoryLap.xcodeproj
 
 It runs in the simulator as is. To install it on a phone, copy `ios/Local.example.xcconfig` to `ios/Local.xcconfig` and add your own team and bundle identifier. Git ignores that file. Run `npm run build:ios` again after changing anything in `src/` or `index.html`.
 
+To upload a build to TestFlight, run `ios/release.sh` with an App Store Connect API key; the script lists what it needs.
+
 The app is a small Swift wrapper: `HealthReader.swift` reads Health into the same data shape as `src/fitness.js`, and `RecapView.swift` shows the bundled web app and opens the share sheet. It makes no network requests. Step and distance totals come from HealthKit, which removes overlap between iPhone and Apple Watch, so they can differ slightly from a ZIP import.
 
 ## Data and privacy
