@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
+    "build:ios": "vite build --base ./ --outDir ios/Web --emptyOutDir",
     "test": "node --test"
   },
   "dependencies": {

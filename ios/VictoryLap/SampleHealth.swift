@@ -1,0 +1,38 @@
+#if DEBUG
+import HealthKit
+
+/// Fills an empty simulator with known activity for the UI test. Not compiled into release builds.
+enum SampleHealth {
+    static func seed(_ store: HKHealthStore) async throws {
+        let steps = HKQuantityType(.stepCount)
+        let distance = HKQuantityType(.distanceWalkingRunning)
+        let types: [HKSampleType] = [steps, distance, .workoutType()]
+        try await store.requestAuthorization(toShare: Set(types), read: Set(types))
+        for type in types {
+            _ = try? await store.deleteObjects(of: type, predicate: HKQuery.predicateForObjects(from: .default()))
+        }
+
+        let calendar = Calendar(identifier: .gregorian)
+        let year = calendar.component(.year, from: .now)
+        func at(_ day: Int, _ hour: Int) -> Date {
+            calendar.date(from: DateComponents(year: year, month: 1, day: day, hour: hour))!
+        }
+        try await store.save([(1, 8000.0), (2, 12345.0)].map { day, count in
+            HKQuantitySample(type: steps, quantity: HKQuantity(unit: .count(), doubleValue: count),
+                             start: at(day, 0), end: at(day, 1))
+        })
+        for (activity, day, miles) in [(HKWorkoutActivityType.running, 1, 3.0), (.running, 2, 5.0), (.walking, 3, 2.0)] {
+            let configuration = HKWorkoutConfiguration()
+            configuration.activityType = activity
+            let builder = HKWorkoutBuilder(healthStore: store, configuration: configuration, device: .local())
+            let start = at(day, 0), end = start.addingTimeInterval(1800)
+            try await builder.beginCollection(at: start)
+            try await builder.addSamples([
+                HKQuantitySample(type: distance, quantity: HKQuantity(unit: .mile(), doubleValue: miles), start: start, end: end),
+            ])
+            try await builder.endCollection(at: end)
+            _ = try await builder.finishWorkout()
+        }
+    }
+}
+#endif

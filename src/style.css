@@ -68,3 +68,32 @@ h2 { letter-spacing: -.04em; font-size: 1.55rem; margin: 0 0 12px; line-height: 
   .studio .story { width: min(100%, 335px); justify-self: center; }
   .results-header { flex-direction: column; }
 }
+
+html:not(.native) .native-only, .native .web-only { display: none !important; }
+.native { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.native body { padding-bottom: env(safe-area-inset-bottom); }
+.native button, .native .story { -webkit-user-select: none; user-select: none; }
+.native .upload { width: 100%; justify-content: center; padding: 16px; font-size: 1rem; }
+.native .text-button { padding: 12px 0; }
+
+/* In the app, a whole card and its controls fit on one screen. */
+.native main:has(#results:not([hidden])) .masthead { display: none; }
+.native #results { padding: 10px 0 16px; }
+.native .results-header { flex-direction: row; align-items: center; margin-bottom: 10px; }
+.native .results-header .eyebrow { margin-bottom: 5px; font-size: .62rem; }
+.native .results-header h1 { font-size: 1.5rem; letter-spacing: -.045em; line-height: 1.1; }
+.native .results-header:focus-visible, .native h1:focus-visible { outline: none; }
+.native .studio { gap: 14px; }
+.native .studio .story { width: min(100%, calc((100dvh - 292px - env(safe-area-inset-bottom)) * .5625)); }
+.native .controls { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; padding: 0; border: 0; background: none; }
+.native .controls > label, .native .controls > .eyebrow, .native .controls > h2 { display: none; }
+.native .navigation { display: contents; }
+.native .navigation button { min-height: 46px; padding: 0; }
+.native #previous { order: 1; }
+.native select { order: 2; margin: 0; padding: 0 12px; font-size: 1rem; text-align: center; }
+.native #next { order: 3; }
+.native #share-video { order: 4; grid-column: 1 / -1; }
+.native .share-row { order: 5; grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.native .share-row button { width: 100%; min-height: 46px; padding: 0; border: 1px solid #62695b; border-radius: 7px; background: transparent; color: inherit; font-size: .95rem; font-weight: 700; }
+.native .controls .caption { order: 6; grid-column: 1 / -1; margin: 4px 0 0; }
+.story { touch-action: pan-y; }

@@ -4,6 +4,12 @@ dist/
 .env
 .env.*
 
+# iOS: generated web build, and personal signing settings
+ios/Web/
+ios/build/
+ios/Local.xcconfig
+xcuserdata/
+
 # Personal cards and Apple Health exports
 chrisherczeg/
 victory-lap-*.png

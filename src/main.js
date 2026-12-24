@@ -1,6 +1,7 @@
 import './style.css';
 import { demoSummary, makeCards, renderCard } from './cards.js';
-import { summarize, yearsFor } from './fitness.js';
+import { deduplicateWorkouts, summarize, yearsFor } from './fitness.js';
+import { native, readHealth, shareCards } from './native.js';
 
 const byId = id => document.getElementById(id);
 const landing = byId('landing');
@@ -16,6 +17,9 @@ const drop = byId('drop');
 const previous = byId('previous');
 const next = byId('next');
 const download = byId('download');
+const shareVideo = byId('share-video');
+const shareAll = byId('share-all');
+const connect = byId('connect');
 let worker;
 let fitness;
 let cards = [];
@@ -72,6 +76,33 @@ function startImport(file) {
   worker.postMessage(file);
 }
 
+async function connectHealth() {
+  if (connect.disabled) return;
+  errorMessage.hidden = true;
+  connect.disabled = true;
+  demo.disabled = true;
+  status.textContent = 'Reading Apple Health…';
+  status.hidden = false;
+  try {
+    const { days, workouts } = await readHealth();
+    const data = { days, workouts: deduplicateWorkouts(workouts) };
+    const years = yearsFor(data);
+    if (years.length) {
+      localStorage.setItem('connected', 'yes');
+      showResults(data, years);
+    } else {
+      // Apple does not tell apps whether read access was denied, so cover both causes.
+      showError('No activity found. If you have workouts or steps in Apple Health, open Settings > Apps > Health > Data Access & Devices > Victory Lap, turn everything on, then try again.');
+    }
+  } catch (error) {
+    showError(`Could not read Apple Health: ${error.message}`);
+  } finally {
+    connect.disabled = false;
+    demo.disabled = false;
+    status.hidden = true;
+  }
+}
+
 function showResults(data, years) {
   fitness = data;
   yearInput.replaceChildren(...years.map(year => new Option(year, year)));
@@ -109,11 +140,8 @@ function navigate(delta) {
   renderStory();
 }
 
-async function saveStory() {
-  download.disabled = true;
-  errorMessage.hidden = true;
-  const card = cards[index];
-  const svg = new Blob([renderCard(card, index, cards.length)], { type: 'image/svg+xml;charset=utf-8' });
+async function renderImage(card, position) {
+  const svg = new Blob([renderCard(card, position, cards.length)], { type: 'image/svg+xml;charset=utf-8' });
   const source = URL.createObjectURL(svg);
   try {
     const image = new Image();
@@ -127,18 +155,49 @@ async function saveStory() {
     context.drawImage(image, 0, 0);
     const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!png) throw new Error('The browser could not encode the card.');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(png);
-    link.download = `victory-lap-${card.year}-${card.name.toLowerCase().replace(/[^a-z]+/g, '-')}.png`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  } catch (error) {
-    showError(`Could not save your card: ${error.message}`);
+    return { png, name: `victory-lap-${card.year}-${card.name.toLowerCase().replace(/[^a-z]+/g, '-')}.png` };
   } finally {
     URL.revokeObjectURL(source);
-    download.disabled = false;
+  }
+}
+
+async function exportCards(action) {
+  const buttons = [download, shareVideo, shareAll];
+  buttons.forEach(button => { button.disabled = true; });
+  errorMessage.hidden = true;
+  try {
+    await action();
+  } catch (error) {
+    showError(`Could not ${native ? 'share' : 'save'} your cards: ${error.message}`);
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
+async function saveStory() {
+  const image = await renderImage(cards[index], index);
+  if (native) {
+    await shareCards([image]);
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(image.png);
+  link.download = image.name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+const renderAll = () => Promise.all(cards.map(renderImage));
+
+async function shareSlideshow() {
+  const label = shareVideo.textContent;
+  shareVideo.textContent = 'Making your video…';
+  try {
+    await shareCards(await renderAll(), `victory-lap-${cards[0].year}.mp4`);
+  } finally {
+    shareVideo.textContent = label;
   }
 }
 
@@ -178,7 +237,22 @@ byId('reset').addEventListener('click', () => {
 yearInput.addEventListener('change', refreshYear);
 previous.addEventListener('click', () => navigate(-1));
 next.addEventListener('click', () => navigate(1));
-download.addEventListener('click', saveStory);
+download.addEventListener('click', () => exportCards(saveStory));
+shareVideo.addEventListener('click', () => exportCards(shareSlideshow));
+shareAll.addEventListener('click', () => exportCards(async () => shareCards(await renderAll())));
+let touch;
+story.addEventListener('touchstart', ({ touches }) => {
+  touch = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : undefined;
+}, { passive: true });
+story.addEventListener('touchend', ({ changedTouches }) => {
+  if (!touch) return;
+  const x = changedTouches[0].clientX - touch.x;
+  const y = changedTouches[0].clientY - touch.y;
+  touch = undefined;
+  if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.5) navigate(x < 0 ? 1 : -1);
+});
+connect.addEventListener('click', connectHealth);
+if (native && localStorage.getItem('connected')) connectHealth();
 results.addEventListener('keydown', event => {
   if (event.target === yearInput) return;
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
