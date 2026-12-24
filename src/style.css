@@ -129,6 +129,8 @@ html:not(.asks-history) .history-tip, html:not(.native) .native-only, .native .w
 .native .upload { width: 100%; justify-content: center; padding: 16px; font-size: 1rem; }
 .native .text-button { padding: 12px 0; }
 
+/* Opening a sheet focuses its first button, which would look preselected on a phone. */
+.native dialog :focus-visible { outline: none; }
 .native .masthead { padding-top: calc(16px + env(safe-area-inset-top)); }
 .viewing #status, .viewing #error { position: fixed; z-index: 2; right: 14px; bottom: calc(40px + env(safe-area-inset-bottom)); left: 14px; max-width: 460px; margin: auto; background: #1f2220; }
 @media (max-width: 480px) { .brand-name, .toolbar .brand:has(+ #leave:not([hidden])) { display: none; } }

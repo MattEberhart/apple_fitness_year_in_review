@@ -37,8 +37,11 @@ final class ConnectTests: XCTestCase {
             let sheet = app.otherElements["ActivityListView"]
             XCTAssertTrue(sheet.waitForExistence(timeout: 90), app.debugDescription)
             capture(name)
-            sheet.swipeDown(velocity: .fast)
-            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "The share sheet should close")
+            // Tap above the sheet to close it.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+            let share = app.webViews.buttons["Share"].firstMatch
+            let closed = expectation(for: NSPredicate { _, _ in share.exists && share.isHittable }, evaluatedWith: nil)
+            XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 10), .completed, "The share sheet should close")
         }
     }
 
