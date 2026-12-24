@@ -8,9 +8,9 @@ Victory Lap is published by BNDR LLC. It turns your Apple Health activity into y
 
 ## What the app reads
 
-With your permission, the app reads your workouts, steps, and walking and running distance from Apple Health. It uses them only to make your cards. It never writes to Apple Health.
+With your permission, the app reads your workouts, active energy, steps, flights climbed, and walking and running distance from Apple Health. It uses them only to make your cards. It never writes to Apple Health.
 
-Your Health data is processed on your iPhone. The app does not send it to us or anyone else, and does not store a copy. It only remembers that you connected, so it can load your recap next time.
+Your Health data is processed on your iPhone. The app does not send it to us or anyone else, and does not store a copy. It remembers that you connected, your theme, and small display choices. On iPhones with Apple Intelligence, Apple's on-device model writes a nickname for your year from a short description of your activity. That also happens on your iPhone, and the app saves the nickname there.
 
 ## What you share
 
