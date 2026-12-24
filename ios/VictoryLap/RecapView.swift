@@ -14,8 +14,10 @@ struct RecapView: UIViewRepresentable {
         configuration.setURLSchemeHandler(BundledSite(), forURLScheme: BundledSite.scheme)
         let content = configuration.userContentController
         content.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "victoryLap")
+        var classes = "'native'"
+        if #available(iOS 27, *) { classes += ", 'asks-history'" }
         content.addUserScript(WKUserScript(
-            source: "document.documentElement.classList.add('native')",
+            source: "document.documentElement.classList.add(\(classes))",
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let webView = WKWebView(frame: .zero, configuration: configuration)

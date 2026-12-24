@@ -5,6 +5,7 @@ final class ConnectTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-seedHealth"]
+        app.resetAuthorizationStatus(for: .health)
         app.launch()
 
         let connect = app.webViews.buttons["Connect Apple Health"]
@@ -13,20 +14,7 @@ final class ConnectTests: XCTestCase {
         capture("1 landing")
         connect.tap()
 
-        // The permission sheet belongs to another process and only appears the first time.
-        for sheet in [app, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")] {
-            // iOS 27 calls this "Select All" and ends the list with Continue instead of Allow.
-            let all = sheet.descendants(matching: .any).matching(NSPredicate(
-                format: "label == 'Turn On All' OR identifier == 'UIA.Health.AuthSheet.AllCategoryButton'")).firstMatch
-            guard all.waitForExistence(timeout: 8) else { continue }
-            capture("2 permission")
-            all.tap()
-            let allow = sheet.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Allow', 'Continue'}")).firstMatch
-            for _ in 0..<6 where !allow.isHittable { sheet.swipeUp() }
-            capture("2 permission end")
-            allow.tap()
-            break
-        }
+        grantAccess(app, history: "All Recorded Data and Future Data")
 
         XCTAssertTrue(title.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(card(app, "3 workouts logged").waitForExistence(timeout: 5), app.debugDescription)
@@ -52,6 +40,49 @@ final class ConnectTests: XCTestCase {
             capture(name)
             sheet.swipeDown(velocity: .fast)
             XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "The share sheet should close")
+        }
+    }
+
+    func testLimitedHistoryOffersTheFullYear() throws {
+        guard #available(iOS 27, *) else { throw XCTSkip("Earlier versions always share the full history") }
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-seedHealth", "-seedRecent"]
+        app.resetAuthorizationStatus(for: .health)
+        app.launch()
+        let connect = app.webViews.buttons["Connect Apple Health"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 20))
+        connect.tap()
+        grantAccess(app, history: "Past 30 Days and Future Data")
+
+        XCTAssertTrue(card(app, "9,000 steps taken").waitForExistence(timeout: 30), app.debugDescription)
+        let notice = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Only showing since'")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), app.debugDescription)
+        capture("limited history")
+        notice.tap()
+        XCTAssertTrue(app.webViews.buttons["Check again"].waitForExistence(timeout: 5), app.debugDescription)
+        capture("access steps")
+    }
+
+    /// The permission sheet belongs to another process. iOS 27 adds a second page that asks how much history to share.
+    private func grantAccess(_ app: XCUIApplication, history: String) {
+        for sheet in [app, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")] {
+            let all = sheet.descendants(matching: .any).matching(NSPredicate(
+                format: "label == 'Turn On All' OR identifier == 'UIA.Health.AuthSheet.AllCategoryButton'")).firstMatch
+            guard all.waitForExistence(timeout: 8) else { continue }
+            capture("permission")
+            all.tap()
+            let proceed = sheet.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Allow', 'Continue'}")).firstMatch
+            for _ in 0..<6 where !proceed.isHittable { sheet.swipeUp() }
+            proceed.tap()
+            if #available(iOS 27, *) {
+                let choice = sheet.staticTexts[history].firstMatch
+                XCTAssertTrue(choice.waitForExistence(timeout: 5), sheet.debugDescription)
+                choice.tap()
+                capture("permission history")
+                sheet.buttons["Allow"].firstMatch.tap()
+            }
+            return
         }
     }
 

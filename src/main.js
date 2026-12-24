@@ -1,5 +1,5 @@
 import './style.css';
-import { demoSummary, describeCard, makeCards, personaFacts, renderCard } from './cards.js';
+import { demoSummary, describeCard, makeCards, personaFacts, renderCard, shortDate } from './cards.js';
 import { deduplicateWorkouts, summarize, yearsFor } from './fitness.js';
 import { native, readHealth, shareCards, writePersona } from './native.js';
 import { findTheme, themes } from './themes.js';
@@ -85,9 +85,9 @@ function startImport(file) {
 }
 
 async function loadHealth() {
-  const { days, workouts } = await readHealth();
+  const { days, workouts, since } = await readHealth();
   lastRead = Date.now();
-  return { days, workouts: deduplicateWorkouts(workouts) };
+  return { days, workouts: deduplicateWorkouts(workouts), since };
 }
 
 async function connectHealth() {
@@ -193,10 +193,11 @@ async function personalize(summary, key, facts) {
 }
 
 function showMissing(summary) {
-  const what = !summary.workouts ? 'workouts' : !summary.steps ? 'steps' : '';
+  const limited = fitness?.since > `${summary.year}-01-01`;
+  const what = limited ? 'full year' : !summary.workouts ? 'workouts' : !summary.steps ? 'steps' : '';
   missing.hidden = !native || !fitness || !what || localStorage.getItem('missing dismissed') === what;
   missing.dataset.what = what;
-  byId('open-access').textContent = `No ${what} found. Check access →`;
+  byId('open-access').textContent = limited ? `Only showing since ${shortDate(fitness.since)}. Get your full year →` : `No ${what} found. Check access →`;
 }
 
 function paint(slide, position) {

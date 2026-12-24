@@ -12,7 +12,7 @@ const total = values => values.reduce((all, value) => all + value, 0);
 const peak = values => values.indexOf(Math.max(...values));
 const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const shortDate = date => `${monthNames[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`;
+export const shortDate = date => `${monthNames[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8))}`;
 const clockTime = hour => `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
 const duration = minutes => {
   const whole = Math.round(minutes);

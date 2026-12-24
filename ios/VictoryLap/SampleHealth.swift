@@ -18,6 +18,12 @@ enum SampleHealth {
         func at(_ day: Int, _ hour: Int) -> Date {
             calendar.date(from: DateComponents(year: year, month: 1, day: day, hour: hour))!
         }
+        if ProcessInfo.processInfo.arguments.contains("-seedRecent") {
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: .now))!
+            return try await store.save(HKQuantitySample(
+                type: steps, quantity: HKQuantity(unit: .count(), doubleValue: 9000),
+                start: yesterday, end: yesterday.addingTimeInterval(3600)))
+        }
         try await store.save([(1, 8000.0), (2, 12345.0)].map { day, count in
             HKQuantitySample(type: steps, quantity: HKQuantity(unit: .count(), doubleValue: count),
                              start: at(day, 0), end: at(day, 1))
