@@ -124,6 +124,49 @@ final class ConnectTests: XCTestCase {
         }
     }
 
+    /// Takes the App Store screenshots: the best cards, each in a different theme.
+    func testStoreScreenshots() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-seedHealth"]
+        app.launch()
+        let demo = app.webViews.buttons["Try with sample data"]
+        XCTAssertTrue(demo.waitForExistence(timeout: 20))
+        demo.tap()
+        waitUntilShown(app, "214 workouts logged")
+        sleep(5)
+        capture("store 1")
+        let themes = ["4 kinds of workout": "Sunset", "of workouts in the morning": "Midnight", "more workouts than 2025": "Trail",
+                      "the height of everest": "Arcade", "dawn patrol": "Champion"]
+        var number = 1
+        for expected in ["4 kinds of workout", "412.6 running miles", "functional strength training sessions",
+                         "181.4 walk workout miles", "2,845,196 steps taken", "11 days in your best streak",
+                         "of workouts in the morning", "more workouts than 2025", "the height of everest",
+                         "121 days over 10,000 steps", "dawn patrol"] {
+            swipe(app, to: expected)
+            guard let theme = themes[expected] else { continue }
+            app.webViews.buttons["Themes"].tap()
+            let choice = app.webViews.switches[theme]
+            XCTAssertTrue(choice.waitForExistence(timeout: 5), app.debugDescription)
+            let picker = app.webViews.firstMatch
+            for _ in 0..<8 where !app.frame.contains(choice.frame) {
+                picker.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.88))
+                    .press(forDuration: 0.05, thenDragTo: picker.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.88)))
+                sleep(1)
+            }
+            choice.tap()
+            sleep(1)
+            if theme == "Arcade" { capture("store themes") }
+            picker.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+            sleep(3)
+            number += 1
+            capture("store \(number)")
+        }
+        app.webViews.buttons["Share"].firstMatch.tap()
+        sleep(1)
+        capture("store share")
+    }
+
     private func swipe(_ app: XCUIApplication, to text: String) {
         app.webViews.firstMatch.swipeLeft()
         waitUntilShown(app, text)
