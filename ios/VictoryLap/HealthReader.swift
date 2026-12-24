@@ -28,7 +28,20 @@ final class HealthReader {
         for (field, totals) in [("steps", try await stepDays), ("distance", try await distanceDays), ("flights", try await flightDays)] {
             for (day, value) in totals { days[day, default: ["steps": 0, "distance": 0, "flights": 0]][field] = value }
         }
-        return ["days": days, "workouts": try await workouts]
+        var reply: [String: Any] = ["days": days, "workouts": try await workouts]
+        if let since = await limitedSince() { reply["since"] = Self.dayKey(since, in: .current) }
+        return reply
+    }
+
+    /// From iOS 27, people can share only recent data. Returns where that starts, or nil for full history.
+    private func limitedSince() async -> Date? {
+        #if compiler(>=6.4)
+        guard #available(iOS 27, *) else { return nil }
+        let dates = try? await store.earliestAuthorizedSampleDate(for: [steps, distance, .workoutType()])
+        return dates?.values.max()
+        #else
+        return nil
+        #endif
     }
 
     /// HealthKit removes the overlap between iPhone and Apple Watch when it calculates these sums.
