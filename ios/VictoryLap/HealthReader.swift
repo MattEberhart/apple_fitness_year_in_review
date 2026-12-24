@@ -8,6 +8,15 @@ final class HealthReader {
     private let flights = HKQuantityType(.flightsClimbed)
     private let energy = HKQuantityType(.activeEnergyBurned)
 
+    private var readTypes: Set<HKObjectType> {
+        var types: Set<HKObjectType> = [steps, distance, flights, energy, .workoutType()]
+        #if DEBUG
+        // A type the other tests never ask for, so this test gets its own permission sheet.
+        if ProcessInfo.processInfo.arguments.contains("-limitedHistory") { types.insert(HKQuantityType(.distanceCycling)) }
+        #endif
+        return types
+    }
+
     struct Unavailable: LocalizedError {
         var errorDescription: String? { "Apple Health is not available on this device." }
     }
@@ -15,9 +24,9 @@ final class HealthReader {
     func read() async throws -> [String: Any] {
         guard HKHealthStore.isHealthDataAvailable() else { throw Unavailable() }
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-seedHealth") { try await SampleHealth.seed(store) }
+        if ProcessInfo.processInfo.arguments.contains("-seedHealth") { try await SampleHealth.seed(store, reading: readTypes) }
         #endif
-        try await store.requestAuthorization(toShare: [], read: [steps, distance, flights, energy, .workoutType()])
+        try await store.requestAuthorization(toShare: [], read: readTypes)
 
         async let stepDays = dailyTotals(steps, unit: .count())
         async let distanceDays = dailyTotals(distance, unit: .meter())
@@ -37,7 +46,7 @@ final class HealthReader {
     private func limitedSince() async -> Date? {
         #if compiler(>=6.4)
         guard #available(iOS 27, *) else { return nil }
-        let dates = try? await store.earliestAuthorizedSampleDate(for: [steps, distance, .workoutType()])
+        let dates = try? await store.earliestAuthorizedSampleDate(for: readTypes)
         return dates?.values.max()
         #else
         return nil

@@ -5,7 +5,6 @@ final class ConnectTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-seedHealth"]
-        app.resetAuthorizationStatus(for: .health)
         app.launch()
 
         let connect = app.webViews.buttons["Connect Apple Health"]
@@ -47,15 +46,14 @@ final class ConnectTests: XCTestCase {
         guard #available(iOS 27, *) else { throw XCTSkip("Earlier versions always share the full history") }
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-seedHealth", "-seedRecent"]
-        app.resetAuthorizationStatus(for: .health)
+        app.launchArguments = ["-seedHealth", "-limitedHistory"]
         app.launch()
         let connect = app.webViews.buttons["Connect Apple Health"]
         XCTAssertTrue(connect.waitForExistence(timeout: 20))
         connect.tap()
         grantAccess(app, history: "Past 30 Days and Future Data")
 
-        XCTAssertTrue(card(app, "9,000 steps taken").waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(card(app, "3 workouts logged").waitForExistence(timeout: 30), app.debugDescription)
         let notice = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Only showing since'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5), app.debugDescription)
         capture("limited history")
