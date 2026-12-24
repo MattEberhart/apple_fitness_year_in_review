@@ -8,7 +8,7 @@
   </head>
   <body>
     <main>
-      <header class="masthead">
+      <header class="masthead" id="masthead">
         <div class="brand"><span class="mark" aria-hidden="true">↗</span> VICTORY LAP</div>
       </header>
       <section id="landing">
@@ -19,7 +19,7 @@
             <p class="lede">The miles, the workouts, the days you showed up. Turn your Apple Health history into stories worth sharing.</p>
             <div class="native-only">
               <button type="button" class="upload" id="connect">Connect Apple Health</button>
-              <p class="caption">Reads workouts, steps, and distance. Your data stays on this iPhone.</p>
+              <p class="caption">Your data stays on this iPhone.</p>
             </div>
             <div class="drop web-only" id="drop">
               <label class="upload" for="file">Choose Health export <span aria-hidden="true">↗</span></label>
@@ -36,34 +36,54 @@
         </div>
       </section>
       <section id="results" hidden aria-labelledby="results-title">
-        <div class="results-header">
-          <div>
-            <p class="eyebrow" id="dataset">YOUR FITNESS RECAP</p>
-            <h1 id="results-title" tabindex="-1">Your victory lap.</h1>
-          </div>
-          <button type="button" class="text-button" id="reset">← Start over</button>
+        <h1 id="results-title" class="visually-hidden" tabindex="-1">Your victory lap.</h1>
+        <div class="toolbar">
+          <span class="brand"><span class="mark" aria-hidden="true">↗</span> <span class="brand-name">VICTORY LAP</span></span>
+          <button type="button" class="pill" id="leave"></button>
+          <span class="spacer"></span>
+          <select id="year" class="pill" aria-label="Recap year"></select>
+          <button type="button" class="pill round" id="open-themes" aria-label="Themes"><span class="swatch" aria-hidden="true"></span></button>
+          <button type="button" class="pill primary" id="open-share">Share <span aria-hidden="true">→</span></button>
         </div>
-        <div class="studio">
-          <div id="story" class="story" role="img"></div>
-          <div class="controls">
-            <label for="year">Recap year</label>
-            <select id="year" aria-label="Recap year"></select>
-            <p class="eyebrow" id="position"></p>
-            <h2 id="story-name"></h2>
-            <div class="navigation">
-              <button type="button" id="previous" aria-label="Previous card">←</button>
-              <button type="button" id="next" aria-label="Next card">→</button>
-            </div>
-            <button type="button" id="share-video" class="upload native-only">Share slideshow</button>
-            <div class="share-row">
-              <button type="button" id="download" class="upload"><span class="web-only">Download PNG <span aria-hidden="true">↓</span></span><span class="native-only">This card</span></button>
-              <button type="button" id="share-all" class="native-only">All cards</button>
-            </div>
-            <p class="caption web-only">1080 × 1920 · Instagram Story size</p>
-            <p class="caption">Run and walk miles come from recorded workouts. <span class="web-only">All-day distance and steps are estimates from Apple Health samples.</span><span class="native-only">All-day distance and steps are daily totals from Apple Health.</span></p>
-          </div>
+        <div class="stage">
+          <button type="button" class="arrow" id="previous" aria-label="Previous card">←</button>
+          <div id="deck" class="deck" tabindex="0" role="group" aria-label="Your cards"></div>
+          <button type="button" class="arrow" id="next" aria-label="Next card">→</button>
+          <p id="swipe-hint" class="swipe-hint" aria-hidden="true" hidden>← Swipe →</p>
+        </div>
+        <div id="dots" class="dots" aria-hidden="true"></div>
+        <div id="missing" class="missing" hidden>
+          <button type="button" id="open-access"></button>
+          <button type="button" id="dismiss-missing" aria-label="Dismiss">✕</button>
         </div>
       </section>
+
+      <dialog id="share-sheet" aria-labelledby="share-title">
+        <div class="sheet">
+          <h2 id="share-title">Share</h2>
+          <button type="button" class="option native-only" id="share-video"><strong>Slideshow video</strong><span>Every card in one video for Stories, Reels and TikTok</span></button>
+          <button type="button" class="option" id="share-card"><strong>This card</strong><span class="native-only">Just the one you are looking at</span><span class="web-only">Download it as an image</span></button>
+          <button type="button" class="option" id="share-all"><strong>All cards</strong><span class="native-only">Every card as its own image</span><span class="web-only">Download every card as an image</span></button>
+          <button type="button" class="close" data-close>Cancel</button>
+        </div>
+      </dialog>
+      <dialog id="theme-sheet" class="clear" aria-label="Themes">
+        <div class="sheet"><div id="themes" class="themes"></div></div>
+      </dialog>
+      <dialog id="access-sheet" aria-labelledby="access-title">
+        <div class="sheet">
+          <h2 id="access-title">Give Victory Lap access</h2>
+          <p>Apple Health decides what this app can see. To turn everything on:</p>
+          <ol>
+            <li>Open the <strong>Settings</strong> app</li>
+            <li>Tap <strong>Apps</strong>, then <strong>Health</strong></li>
+            <li>Tap <strong>Data Access &amp; Devices</strong>, then <strong>Victory Lap</strong></li>
+            <li>Tap <strong>Turn On All</strong></li>
+          </ol>
+          <button type="button" class="upload" id="check-access">Check again</button>
+          <button type="button" class="close" data-close>Not now</button>
+        </div>
+      </dialog>
       <p id="status" role="status" hidden></p>
       <p id="error" role="alert" hidden></p>
       <button type="button" class="text-button" id="cancel" hidden>Cancel import</button>

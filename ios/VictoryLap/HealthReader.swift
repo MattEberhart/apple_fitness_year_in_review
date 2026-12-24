@@ -5,6 +5,8 @@ final class HealthReader {
     private let store = HKHealthStore()
     private let steps = HKQuantityType(.stepCount)
     private let distance = HKQuantityType(.distanceWalkingRunning)
+    private let flights = HKQuantityType(.flightsClimbed)
+    private let energy = HKQuantityType(.activeEnergyBurned)
 
     struct Unavailable: LocalizedError {
         var errorDescription: String? { "Apple Health is not available on this device." }
@@ -15,15 +17,17 @@ final class HealthReader {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-seedHealth") { try await SampleHealth.seed(store) }
         #endif
-        try await store.requestAuthorization(toShare: [], read: [steps, distance, .workoutType()])
+        try await store.requestAuthorization(toShare: [], read: [steps, distance, flights, energy, .workoutType()])
 
         async let stepDays = dailyTotals(steps, unit: .count())
         async let distanceDays = dailyTotals(distance, unit: .meter())
+        async let flightDays = dailyTotals(flights, unit: .count())
         async let workouts = readWorkouts()
 
         var days: [String: [String: Double]] = [:]
-        for (day, value) in try await stepDays { days[day, default: ["steps": 0, "distance": 0]]["steps"] = value }
-        for (day, value) in try await distanceDays { days[day, default: ["steps": 0, "distance": 0]]["distance"] = value }
+        for (field, totals) in [("steps", try await stepDays), ("distance", try await distanceDays), ("flights", try await flightDays)] {
+            for (day, value) in totals { days[day, default: ["steps": 0, "distance": 0, "flights": 0]][field] = value }
+        }
         return ["days": days, "workouts": try await workouts]
     }
 
@@ -50,12 +54,17 @@ final class HealthReader {
         return try await query.result(for: store).map { workout in
             let zone = (workout.metadata?[HKMetadataKeyTimeZone] as? String).flatMap(TimeZone.init(identifier:))
             let meters = workout.statistics(for: distance)?.sumQuantity()?.doubleValue(for: .meter())
+            let calories = workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie())
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone ?? .current
             return [
                 "type": workout.workoutActivityType.exportName,
                 "date": Self.dayKey(workout.startDate, in: zone ?? .current),
+                "hour": calendar.component(.hour, from: workout.startDate),
                 "start": workout.startDate.timeIntervalSince1970 * 1000,
                 "minutes": workout.duration / 60,
                 "distance": meters ?? 0,
+                "energy": calories ?? 0,
             ]
         }
     }
