@@ -15,13 +15,13 @@ final class ConnectTests: XCTestCase {
 
         // The permission sheet belongs to another process and only appears the first time.
         for sheet in [app, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")] {
-            // iOS 27 calls this "Select All" and puts Allow at the end of the list.
+            // iOS 27 calls this "Select All" and ends the list with Continue instead of Allow.
             let all = sheet.descendants(matching: .any).matching(NSPredicate(
                 format: "label == 'Turn On All' OR identifier == 'UIA.Health.AuthSheet.AllCategoryButton'")).firstMatch
             guard all.waitForExistence(timeout: 8) else { continue }
             capture("2 permission")
             all.tap()
-            let allow = sheet.descendants(matching: .any).matching(NSPredicate(format: "label == 'Allow'")).firstMatch
+            let allow = sheet.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Allow', 'Continue'}")).firstMatch
             for _ in 0..<6 where !allow.isHittable { sheet.swipeUp() }
             capture("2 permission end")
             allow.tap()
@@ -77,7 +77,7 @@ final class ConnectTests: XCTestCase {
 
         app.webViews.buttons["Themes"].tap()
         for theme in ["Sunset", "Midnight"] {
-            app.webViews.buttons[theme].tap()
+            app.webViews.switches[theme].tap()
             sleep(1)
             capture("theme \(theme)")
         }
