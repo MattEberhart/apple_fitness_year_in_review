@@ -197,7 +197,7 @@ function showMissing(summary) {
   const what = limited ? 'full year' : !summary.workouts ? 'workouts' : !summary.steps ? 'steps' : '';
   missing.hidden = !native || !fitness || !what || localStorage.getItem('missing dismissed') === what;
   missing.dataset.what = what;
-  byId('open-access').textContent = limited ? `Only showing since ${shortDate(fitness.since)}. Get your full year →` : `No ${what} found. Check access →`;
+  byId('open-access').textContent = limited ? `Only showing since ${shortDate(fitness.since)}. Get it all →` : `No ${what} found. Check access →`;
 }
 
 function paint(slide, position) {
