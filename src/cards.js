@@ -66,7 +66,8 @@ export function renderCard(card, index, length) {
       <ellipse cx="872" cy="650" rx="213" ry="324" transform="rotate(32 872 650)"/>
     </g>
     <g fill="#171c17">
-      ${text(70, 165, 38, '↗  VICTORY LAP', 'font-weight="800" letter-spacing="3"')}
+      <path d="M74 161L98 137M78 137H98V157" fill="none" stroke="#171c17" stroke-width="6"/>
+      ${text(122, 165, 38, 'VICTORY LAP', 'font-weight="800" letter-spacing="3"')}
       ${text(1010, 165, 38, card.year, 'font-weight="800" text-anchor="end" letter-spacing="3"')}
       <path d="M70 208H1010 M70 1490H1010 M70 1705H1010" fill="none" stroke="#171c17" stroke-width="2" opacity=".5"/>
       ${card.headline.map((line, i) => text(61, 460 + i * 145, 146, line, 'font-weight="900" letter-spacing="-8"')).join('')}

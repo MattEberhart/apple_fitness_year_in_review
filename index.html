@@ -14,16 +14,20 @@
       <section id="landing">
         <div class="hero">
           <div class="intro">
-            <p class="eyebrow">APPLE FITNESS / YEAR IN REVIEW</p>
+            <p class="eyebrow">FITNESS / YEAR IN REVIEW</p>
             <h1>A year<br />in <em>motion.</em></h1>
-            <p class="lede">The miles, the workouts, the days you showed up. Turn your Apple Fitness history into stories worth sharing.</p>
-            <div class="drop" id="drop">
+            <p class="lede">The miles, the workouts, the days you showed up. Turn your Apple Health history into stories worth sharing.</p>
+            <div class="native-only">
+              <button type="button" class="upload" id="connect">Connect Apple Health</button>
+              <p class="caption">Reads workouts, steps, and distance. Your data stays on this iPhone.</p>
+            </div>
+            <div class="drop web-only" id="drop">
               <label class="upload" for="file">Choose Health export <span aria-hidden="true">↗</span></label>
               <input id="file" type="file" accept=".zip,.xml" />
               <p>Drop your ZIP or XML here. Nothing is uploaded.</p>
             </div>
             <button type="button" class="text-button" id="demo">Try with sample data <span aria-hidden="true">→</span></button>
-            <details>
+            <details class="web-only">
               <summary>Where do I get my Apple Health export?</summary>
               <p>On your iPhone, open Health, tap your profile picture, then tap Export All Health Data. AirDrop the ZIP to your Mac and select it here.</p>
             </details>
@@ -43,16 +47,16 @@
           <div id="story" class="story" role="img"></div>
           <div class="controls">
             <label for="year">Recap year</label>
-            <select id="year"></select>
+            <select id="year" aria-label="Recap year"></select>
             <p class="eyebrow" id="position"></p>
             <h2 id="story-name"></h2>
             <div class="navigation">
               <button type="button" id="previous" aria-label="Previous card">←</button>
               <button type="button" id="next" aria-label="Next card">→</button>
             </div>
-            <button type="button" id="download" class="upload">Download PNG <span aria-hidden="true">↓</span></button>
-            <p class="caption">1080 × 1920 · Instagram Story size</p>
-            <p class="caption">Run and walk miles come from recorded workouts. All-day distance and steps are estimates from Apple Health samples.</p>
+            <button type="button" id="download" class="upload"><span class="web-only">Download PNG <span aria-hidden="true">↓</span></span><span class="native-only">Share card</span></button>
+            <p class="caption web-only">1080 × 1920 · Instagram Story size</p>
+            <p class="caption">Run and walk miles come from recorded workouts. <span class="web-only">All-day distance and steps are estimates from Apple Health samples.</span><span class="native-only">All-day distance and steps are daily totals from Apple Health.</span></p>
           </div>
         </div>
       </section>

@@ -164,7 +164,7 @@ export function createFitnessParser() {
   };
 }
 
-function deduplicateWorkouts(workouts) {
+export function deduplicateWorkouts(workouts) {
   const unique = [];
   const latest = new Map();
   for (const workout of workouts.sort((a, b) => a.start - b.start)) {

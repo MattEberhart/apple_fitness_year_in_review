@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig and fill in values from your own Apple Developer account.
+PRODUCT_BUNDLE_IDENTIFIER = com.yourname.victorylap
+DEVELOPMENT_TEAM = ABCDE12345
