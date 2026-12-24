@@ -29,7 +29,7 @@ It runs in the simulator as is. To install it on a phone, copy `ios/Local.exampl
 
 To upload a build to TestFlight, run `ios/release.sh` with an App Store Connect API key; the script lists what it needs.
 
-Xcode Cloud works too: `ios/ci_scripts/ci_post_clone.sh` prepares the build. Set `APP_BUNDLE_ID` and `APP_TEAM_ID` as environment variables on the workflow.
+Xcode Cloud works too: `ios/ci_scripts/ci_post_clone.sh` prepares the build.
 
 The app is a small Swift wrapper: `HealthReader.swift` reads Health into the same data shape as `src/fitness.js`, and `RecapView.swift` shows the bundled web app and opens the share sheet. It makes no network requests. Step and distance totals come from HealthKit, which removes overlap between iPhone and Apple Watch, so they can differ slightly from a ZIP import.
 
