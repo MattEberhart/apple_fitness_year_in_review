@@ -1,6 +1,6 @@
 # Victory Lap
 
-Turn an Apple Health export into a fitness year in review: workouts and training hours, recorded run and walk miles, steps, and workout streaks. Save each card as a 1080 × 1920 PNG for Instagram Stories.
+Turn an Apple Health export into a fitness year in review: workouts and training hours, recorded run and walk miles, steps, workout streaks, and a few extra cards picked to suit your data. Choose from 12 themes and save each card as a 1080 × 1920 PNG for Instagram Stories.
 
 ## Run on your Mac
 
@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL printed by Vite. Choose **Try with sample data** to preview the cards, or select your Apple Health ZIP. Choose a year, flip through the cards, and use **Download PNG** on any card you want to share.
+Open the localhost URL printed by Vite. Choose **Try with sample data** to preview the cards, or select your Apple Health ZIP. Choose a year and a theme, flip through the cards, and use **Share** to download one card or all of them.
 
 To get the ZIP, open **Health** on your iPhone, tap your profile picture, then **Export All Health Data**. AirDrop it to your Mac. You can also use the extracted `export.xml`; there's no need to extract the ZIP first.
 
 ## iPhone app
 
-The app in `ios/` shows the same cards but reads Apple Health directly, so there is no export or ZIP. Tap **Connect Apple Health**, allow access, then share from the iPhone share sheet: one card, all cards as images, or a vertical slideshow video for Stories, Reels, TikTok, and similar apps. It needs iOS 17 or later and Xcode 26 or later.
+The app in `ios/` shows the same cards but reads Apple Health directly, so there is no export or ZIP. Tap **Connect Apple Health**, allow access, swipe through the cards, then tap **Share** for a vertical slideshow video (Stories, Reels, TikTok), one card, or every card as an image. On iPhones with Apple Intelligence, the on-device model writes the nickname on the last card; it never supplies a number. It needs iOS 17 or later and Xcode 26 or later.
 
 ```sh
 npm ci
@@ -28,6 +28,8 @@ open ios/VictoryLap.xcodeproj
 It runs in the simulator as is. To install it on a phone, copy `ios/Local.example.xcconfig` to `ios/Local.xcconfig` and add your own team and bundle identifier. Git ignores that file. Run `npm run build:ios` again after changing anything in `src/` or `index.html`.
 
 To upload a build to TestFlight, run `ios/release.sh` with an App Store Connect API key; the script lists what it needs.
+
+The **iPhone app** workflow in GitHub Actions runs the simulator tests and builds an unsigned archive without any signing keys.
 
 Xcode Cloud works too: `ios/ci_scripts/ci_post_clone.sh` prepares the build.
 

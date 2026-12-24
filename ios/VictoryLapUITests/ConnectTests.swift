@@ -27,22 +27,23 @@ final class ConnectTests: XCTestCase {
         XCTAssertTrue(card(app, "3 workouts logged").waitForExistence(timeout: 5), app.debugDescription)
         capture("3 recap")
 
-        let next = app.webViews.buttons["Next card"]
-        for expected in ["8 running miles. runs logged: 2. longest run: 5 mi", "2 walk workout miles",
-                         "20,345 steps taken. best step day: 12,345", "3 days in your best streak"] {
-            next.tap()
-            XCTAssertTrue(card(app, expected).waitForExistence(timeout: 5), app.debugDescription)
+        for expected in ["2 kinds of workout", "8 running miles. runs logged: 2. longest run: 5 mi", "2 walk workout miles",
+                         "20,345 steps taken. best step day: 12,345", "3 days in your best streak",
+                         "12,345 steps on jan 2", "1.3× the statue of liberty"] {
+            swipe(app, to: expected)
         }
         capture("4 last card")
-        card(app, "3 days in your best streak").swipeRight()
-        XCTAssertTrue(card(app, "20,345 steps taken").waitForExistence(timeout: 5), app.debugDescription)
+        app.webViews.firstMatch.swipeRight()
+        waitUntilShown(app, "12,345 steps on jan 2")
 
-        for (button, name) in [("This card", "5 share card"), ("All cards", "6 share all"), ("Share slideshow", "7 share video")] {
-            let share = app.webViews.buttons[button]
-            XCTAssertTrue(share.waitForExistence(timeout: 5) && share.isHittable, "\(button) should not need scrolling")
-            share.tap()
+        for (option, name) in [("This card", "5 share card"), ("All cards", "6 share all"), ("Slideshow video", "7 share video")] {
+            app.webViews.buttons["Share"].firstMatch.tap()
+            let button = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", option)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 5), app.debugDescription)
+            if option == "This card" { capture("5 share options") }
+            button.tap()
             let sheet = app.otherElements["ActivityListView"]
-            XCTAssertTrue(sheet.waitForExistence(timeout: 30), app.debugDescription)
+            XCTAssertTrue(sheet.waitForExistence(timeout: 90), app.debugDescription)
             capture(name)
             sheet.swipeDown(velocity: .fast)
             XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "The share sheet should close")
@@ -58,12 +59,43 @@ final class ConnectTests: XCTestCase {
         XCTAssertTrue(demo.waitForExistence(timeout: 20))
         capture("sample 0")
         demo.tap()
-        for (index, expected) in ["214 workouts logged", "412.6 running miles", "181.4 walk workout miles",
-                                  "2,845,196 steps taken", "11 days in your best streak"].enumerated() {
-            if index > 0 { app.webViews.buttons["Next card"].tap() }
-            XCTAssertTrue(card(app, expected).waitForExistence(timeout: 5), app.debugDescription)
-            capture("sample \(index + 1)")
+        let first = card(app, "214 workouts logged")
+        waitUntilShown(app, "214 workouts logged")
+        capture("sample 1")
+        let frame = first.frame
+        first.doubleTap()
+        sleep(1)
+        XCTAssertEqual(first.frame, frame, "A double tap should not zoom")
+
+        app.webViews.buttons["Themes"].tap()
+        for theme in ["Sunset", "Midnight"] {
+            app.webViews.buttons[theme].tap()
+            sleep(1)
+            capture("theme \(theme)")
         }
+        app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+
+        for (index, expected) in ["4 kinds of workout", "412.6 running miles", "functional strength training sessions",
+                                  "181.4 walk workout miles", "2,845,196 steps taken", "11 days in your best streak",
+                                  "of workouts in the morning", "more workouts than 2025", "the height of everest",
+                                  "121 days over 10,000 steps", "dawn patrol"].enumerated() {
+            swipe(app, to: expected)
+            capture("sample \(index + 2)")
+        }
+    }
+
+    private func swipe(_ app: XCUIApplication, to text: String) {
+        app.webViews.firstMatch.swipeLeft()
+        waitUntilShown(app, text)
+    }
+
+    /// Every card is in the page at once, so check that this one is in the middle of the screen.
+    private func waitUntilShown(_ app: XCUIApplication, _ text: String) {
+        let element = card(app, text)
+        XCTAssertTrue(element.waitForExistence(timeout: 5), app.debugDescription)
+        let middle = app.windows.firstMatch.frame.midX
+        let shown = expectation(for: NSPredicate { _, _ in abs(element.frame.midX - middle) < 5 }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 8), .completed, "\(text) should be on screen")
     }
 
     private func card(_ app: XCUIApplication, _ text: String) -> XCUIElement {

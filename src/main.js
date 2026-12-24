@@ -1,7 +1,8 @@
 import './style.css';
-import { demoSummary, makeCards, renderCard } from './cards.js';
+import { demoSummary, describeCard, makeCards, personaFacts, renderCard } from './cards.js';
 import { deduplicateWorkouts, summarize, yearsFor } from './fitness.js';
-import { native, readHealth, shareCards } from './native.js';
+import { native, readHealth, shareCards, writePersona } from './native.js';
+import { findTheme, themes } from './themes.js';
 
 const byId = id => document.getElementById(id);
 const landing = byId('landing');
@@ -12,20 +13,27 @@ const status = byId('status');
 const errorMessage = byId('error');
 const cancel = byId('cancel');
 const demo = byId('demo');
-const story = byId('story');
 const drop = byId('drop');
+const deck = byId('deck');
+const dots = byId('dots');
 const previous = byId('previous');
 const next = byId('next');
-const download = byId('download');
-const shareVideo = byId('share-video');
-const shareAll = byId('share-all');
 const connect = byId('connect');
+const leave = byId('leave');
+const missing = byId('missing');
+const shareSheet = byId('share-sheet');
+const themeSheet = byId('theme-sheet');
+const accessSheet = byId('access-sheet');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let worker;
 let fitness;
 let cards = [];
 let index = 0;
+let lastRead = 0;
+let theme = findTheme(localStorage.getItem('theme'));
 
-byId('preview').innerHTML = renderCard(makeCards(demoSummary)[0], 0, 5);
+// The app has a fixed layout, so a double tap or pinch should not zoom it. The website still zooms.
+if (native) document.querySelector('meta[name="viewport"]').content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
 
 function showError(message) {
   errorMessage.textContent = message;
@@ -76,6 +84,12 @@ function startImport(file) {
   worker.postMessage(file);
 }
 
+async function loadHealth() {
+  const { days, workouts } = await readHealth();
+  lastRead = Date.now();
+  return { days, workouts: deduplicateWorkouts(workouts) };
+}
+
 async function connectHealth() {
   if (connect.disabled) return;
   errorMessage.hidden = true;
@@ -84,15 +98,15 @@ async function connectHealth() {
   status.textContent = 'Reading Apple Health…';
   status.hidden = false;
   try {
-    const { days, workouts } = await readHealth();
-    const data = { days, workouts: deduplicateWorkouts(workouts) };
+    const data = await loadHealth();
     const years = yearsFor(data);
     if (years.length) {
       localStorage.setItem('connected', 'yes');
+      if (accessSheet.open) accessSheet.close();
       showResults(data, years);
-    } else {
-      // Apple does not tell apps whether read access was denied, so cover both causes.
-      showError('No activity found. If you have workouts or steps in Apple Health, open Settings > Apps > Health > Data Access & Devices > Victory Lap, turn everything on, then try again.');
+    } else if (!accessSheet.open) {
+      // Apple does not tell apps whether read access was denied, only that nothing came back.
+      accessSheet.showModal();
     }
   } catch (error) {
     showError(`Could not read Apple Health: ${error.message}`);
@@ -103,45 +117,169 @@ async function connectHealth() {
   }
 }
 
+// Picks up new workouts, or access that was just turned on, without losing the reader's place.
+async function refreshHealth() {
+  if (!fitness) return connectHealth();
+  try {
+    const data = await loadHealth();
+    const years = yearsFor(data);
+    if (!years.length) return undefined;
+    const year = yearInput.value;
+    const place = index;
+    fitness = data;
+    fillYears(years);
+    if (years.includes(year)) yearInput.value = year;
+    refreshYear(place);
+  } catch (error) {
+    showError(`Could not read Apple Health: ${error.message}`);
+  }
+  return undefined;
+}
+
+function fillYears(years) {
+  yearInput.replaceChildren(...years.map(year => new Option(year, year)));
+}
+
 function showResults(data, years) {
   fitness = data;
-  yearInput.replaceChildren(...years.map(year => new Option(year, year)));
-  byId('dataset').textContent = data ? 'YOUR FITNESS RECAP' : 'SAMPLE DATA / FITNESS RECAP';
+  fillYears(years);
+  leave.textContent = data ? 'New export' : native ? 'Use my data' : 'Use my export';
+  leave.hidden = Boolean(native && data);
   landing.hidden = true;
+  byId('masthead').hidden = true;
   results.hidden = false;
+  document.documentElement.classList.add('viewing');
   refreshYear();
-  byId('results-title').focus();
+  byId('results-title').focus({ preventScroll: true });
+  if (!localStorage.getItem('swiped')) {
+    byId('swipe-hint').hidden = false;
+    deck.classList.add('nudge');
+  }
 }
 
-function refreshYear() {
-  cards = makeCards(fitness ? summarize(fitness, yearInput.value) : demoSummary);
-  index = 0;
-  renderStory();
+function leaveResults() {
+  fitness = undefined;
+  results.hidden = true;
+  errorMessage.hidden = true;
+  landing.hidden = false;
+  byId('masthead').hidden = false;
+  document.documentElement.classList.remove('viewing');
+  if (native) connectHealth();
+  else fileInput.focus();
 }
 
-function renderStory() {
-  const card = cards[index];
-  story.innerHTML = renderCard(card, index, cards.length);
-  story.setAttribute('aria-label', [
-    `${card.year} ${card.name}: ${card.value} ${card.unit.toLowerCase()}`,
-    ...card.stats.map(([label, value]) => `${label.toLowerCase()}: ${value}`),
-  ].join('. '));
-  byId('position').textContent = `STORY ${index + 1} / ${cards.length}`;
-  byId('story-name').textContent = card.name;
+// Tells when the facts change without storing them.
+const hash = text => [...text].reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 7).toString(36);
+
+function refreshYear(place = 0) {
+  const summary = fitness ? summarize(fitness, yearInput.value) : demoSummary;
+  const facts = native && fitness ? personaFacts(summary) : undefined;
+  const key = facts && `persona ${summary.year} ${hash(facts.join())}`;
+  const saved = key && localStorage.getItem(key);
+  cards = makeCards(summary, saved ? JSON.parse(saved) : undefined);
+  index = Math.min(place, cards.length - 1);
+  renderDeck();
+  showMissing(summary);
+  if (facts && !saved && cards.at(-1).line) personalize(summary, key, facts);
+}
+
+async function personalize(summary, key, facts) {
+  const words = await writePersona(facts);
+  if (!words) return;
+  localStorage.setItem(key, JSON.stringify(words));
+  if (!fitness || yearInput.value !== summary.year) return;
+  cards = makeCards(summary, words);
+  paint(deck.lastElementChild, cards.length - 1);
+}
+
+function showMissing(summary) {
+  const what = !summary.workouts ? 'workouts' : !summary.steps ? 'steps' : '';
+  missing.hidden = !native || !fitness || !what || localStorage.getItem('missing dismissed') === what;
+  missing.dataset.what = what;
+  byId('open-access').textContent = `No ${what} found. Check access →`;
+}
+
+function paint(slide, position) {
+  const card = cards[position];
+  slide.innerHTML = renderCard(card, position, cards.length, theme);
+  slide.setAttribute('aria-label', describeCard(card));
+}
+
+function renderDeck() {
+  deck.replaceChildren(...cards.map((card, position) => {
+    const slide = document.createElement('div');
+    slide.className = 'slide';
+    slide.setAttribute('role', 'img');
+    paint(slide, position);
+    return slide;
+  }));
+  dots.replaceChildren(...cards.map(() => document.createElement('i')));
+  deck.scrollTo({ left: index * deck.clientWidth, behavior: 'instant' });
+  showPosition();
+}
+
+function showPosition() {
+  [...dots.children].forEach((dot, position) => dot.classList.toggle('current', position === index));
+  // Restart the flash.
+  dots.classList.remove('flash');
+  void dots.offsetWidth;
+  dots.classList.add('flash');
   previous.disabled = index === 0;
   next.disabled = index === cards.length - 1;
 }
 
 function navigate(delta) {
-  const target = index + delta;
-  if (target < 0 || target >= cards.length) return;
-  errorMessage.hidden = true;
-  index = target;
-  renderStory();
+  const target = Math.min(Math.max(index + delta, 0), cards.length - 1);
+  deck.scrollTo({ left: target * deck.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' });
+}
+
+function applyChrome() {
+  const root = document.documentElement.style;
+  root.setProperty('--chrome', theme.chrome);
+  root.setProperty('--accent', theme.accent);
+  root.setProperty('--swatch', `conic-gradient(${theme.cards.map(({ top }, i) => `${top} ${i * 90}deg ${i * 90 + 90}deg`).join(',')})`);
+  document.querySelector('meta[name="theme-color"]').content = theme.chrome;
+  byId('preview').innerHTML = renderCard(makeCards(demoSummary)[0], 0, 5, theme);
+}
+
+// Draws the new theme under the old card, then fades the old card away.
+function setTheme(chosen) {
+  if (chosen === theme) return;
+  theme = chosen;
+  localStorage.setItem('theme', theme.id);
+  applyChrome();
+  [...deck.children].forEach((slide, position) => {
+    const old = slide.querySelector('svg:last-child');
+    paint(slide, position);
+    if (calm.matches || position !== index) return;
+    old.classList.add('fading');
+    old.addEventListener('animationend', () => old.remove());
+    slide.append(old);
+  });
+  markTheme();
+}
+
+function markTheme() {
+  for (const button of byId('themes').children) button.setAttribute('aria-pressed', String(button.dataset.theme === theme.id));
+}
+
+function openThemes() {
+  byId('themes').replaceChildren(...themes.map(option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.theme = option.id;
+    button.innerHTML = `${renderCard(cards[index], index, cards.length, option)}<span>${option.name}</span>`;
+    button.querySelector('svg').setAttribute('aria-hidden', 'true');
+    button.addEventListener('click', () => setTheme(option));
+    return button;
+  }));
+  markTheme();
+  themeSheet.showModal();
+  byId('themes').querySelector('[aria-pressed="true"]').scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 
 async function renderImage(card, position) {
-  const svg = new Blob([renderCard(card, position, cards.length)], { type: 'image/svg+xml;charset=utf-8' });
+  const svg = new Blob([renderCard(card, position, cards.length, theme)], { type: 'image/svg+xml;charset=utf-8' });
   const source = URL.createObjectURL(svg);
   try {
     const image = new Image();
@@ -161,28 +299,26 @@ async function renderImage(card, position) {
   }
 }
 
-async function exportCards(action) {
-  const buttons = [download, shareVideo, shareAll];
-  buttons.forEach(button => { button.disabled = true; });
+async function exportCards(button, action) {
+  const options = [...shareSheet.querySelectorAll('.option')];
+  options.forEach(option => { option.disabled = true; });
+  button.classList.add('working');
   errorMessage.hidden = true;
   try {
     await action();
   } catch (error) {
     showError(`Could not ${native ? 'share' : 'save'} your cards: ${error.message}`);
   } finally {
-    buttons.forEach(button => { button.disabled = false; });
+    shareSheet.close();
+    button.classList.remove('working');
+    options.forEach(option => { option.disabled = false; });
   }
 }
 
-async function saveStory() {
-  const image = await renderImage(cards[index], index);
-  if (native) {
-    await shareCards([image]);
-    return;
-  }
+function save({ png, name }) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(image.png);
-  link.download = image.name;
+  link.href = URL.createObjectURL(png);
+  link.download = name;
   document.body.append(link);
   link.click();
   link.remove();
@@ -190,16 +326,7 @@ async function saveStory() {
 }
 
 const renderAll = () => Promise.all(cards.map(renderImage));
-
-async function shareSlideshow() {
-  const label = shareVideo.textContent;
-  shareVideo.textContent = 'Making your video…';
-  try {
-    await shareCards(await renderAll(), `victory-lap-${cards[0].year}.mp4`);
-  } finally {
-    shareVideo.textContent = label;
-  }
-}
+const send = images => native ? shareCards(images) : images.forEach(save);
 
 fileInput.addEventListener('change', () => {
   startImport(fileInput.files[0]);
@@ -225,38 +352,61 @@ demo.addEventListener('click', () => {
   errorMessage.hidden = true;
   showResults(undefined, [demoSummary.year]);
 });
-byId('reset').addEventListener('click', () => {
-  fitness = undefined;
-  cards = [];
-  story.replaceChildren();
-  results.hidden = true;
-  errorMessage.hidden = true;
-  landing.hidden = false;
-  fileInput.focus();
-});
-yearInput.addEventListener('change', refreshYear);
+leave.addEventListener('click', leaveResults);
+yearInput.addEventListener('change', () => refreshYear());
 previous.addEventListener('click', () => navigate(-1));
 next.addEventListener('click', () => navigate(1));
-download.addEventListener('click', () => exportCards(saveStory));
-shareVideo.addEventListener('click', () => exportCards(shareSlideshow));
-shareAll.addEventListener('click', () => exportCards(async () => shareCards(await renderAll())));
-let touch;
-story.addEventListener('touchstart', ({ touches }) => {
-  touch = touches.length === 1 ? { x: touches[0].clientX, y: touches[0].clientY } : undefined;
+deck.addEventListener('scroll', () => {
+  const position = Math.round(deck.scrollLeft / deck.clientWidth);
+  if (position === index || !cards[position]) return;
+  index = position;
+  showPosition();
+  if (!localStorage.getItem('swiped')) {
+    localStorage.setItem('swiped', 'yes');
+    byId('swipe-hint').hidden = true;
+  }
 }, { passive: true });
-story.addEventListener('touchend', ({ changedTouches }) => {
-  if (!touch) return;
-  const x = changedTouches[0].clientX - touch.x;
-  const y = changedTouches[0].clientY - touch.y;
-  touch = undefined;
-  if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) * 1.5) navigate(x < 0 ? 1 : -1);
+deck.addEventListener('animationend', event => { if (event.target === deck) deck.classList.remove('nudge'); });
+new ResizeObserver(() => deck.scrollTo({ left: index * deck.clientWidth, behavior: 'instant' })).observe(deck);
+results.addEventListener('keydown', event => {
+  if (event.target === yearInput || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+  event.preventDefault();
+  navigate(event.key === 'ArrowLeft' ? -1 : 1);
+});
+
+byId('open-share').addEventListener('click', () => shareSheet.showModal());
+byId('open-themes').addEventListener('click', openThemes);
+byId('open-access').addEventListener('click', () => accessSheet.showModal());
+byId('dismiss-missing').addEventListener('click', () => {
+  localStorage.setItem('missing dismissed', missing.dataset.what);
+  missing.hidden = true;
+});
+for (const [id, action] of [
+  ['share-video', async () => shareCards(await renderAll(), `victory-lap-${cards[0].year}.mp4`)],
+  ['share-card', async () => send([await renderImage(cards[index], index)])],
+  ['share-all', async () => send(await renderAll())],
+]) byId(id).addEventListener('click', event => exportCards(event.currentTarget, action));
+for (const sheet of document.querySelectorAll('dialog')) {
+  sheet.addEventListener('click', event => {
+    const working = sheet.querySelector('.working');
+    if (!working && (event.target === sheet || event.target.closest('[data-close]'))) sheet.close();
+  });
+}
+errorMessage.addEventListener('click', () => { errorMessage.hidden = true; });
+
+byId('check-access').addEventListener('click', async () => {
+  await refreshHealth();
+  // Still nothing: leave the steps on screen. Otherwise show what turned up.
+  if (fitness && missing.hidden) accessSheet.close();
+  if (!accessSheet.open) return;
+  const button = byId('check-access');
+  button.textContent = 'Nothing new yet';
+  setTimeout(() => { button.textContent = 'Check again'; }, 2000);
 });
 connect.addEventListener('click', connectHealth);
-if (native && localStorage.getItem('connected')) connectHealth();
-results.addEventListener('keydown', event => {
-  if (event.target === yearInput) return;
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault();
-    navigate(event.key === 'ArrowLeft' ? -1 : 1);
-  }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !native || !fitness) return;
+  if (accessSheet.open || Date.now() - lastRead > 600000) refreshHealth();
 });
+applyChrome();
+if (native && localStorage.getItem('connected')) connectHealth();

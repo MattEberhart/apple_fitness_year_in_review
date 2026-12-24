@@ -6,7 +6,8 @@ enum SampleHealth {
     static func seed(_ store: HKHealthStore) async throws {
         let steps = HKQuantityType(.stepCount)
         let distance = HKQuantityType(.distanceWalkingRunning)
-        let types: [HKSampleType] = [steps, distance, .workoutType()]
+        let flights = HKQuantityType(.flightsClimbed)
+        let types: [HKSampleType] = [steps, distance, flights, .workoutType()]
         try await store.requestAuthorization(toShare: Set(types), read: Set(types))
         for type in types {
             _ = try? await store.deleteObjects(of: type, predicate: HKQuery.predicateForObjects(from: .default()))
@@ -21,6 +22,8 @@ enum SampleHealth {
             HKQuantitySample(type: steps, quantity: HKQuantity(unit: .count(), doubleValue: count),
                              start: at(day, 0), end: at(day, 1))
         })
+        try await store.save(HKQuantitySample(
+            type: flights, quantity: HKQuantity(unit: .count(), doubleValue: 40), start: at(1, 12), end: at(1, 13)))
         for (activity, day, miles) in [(HKWorkoutActivityType.running, 1, 3.0), (.running, 2, 5.0), (.walking, 3, 2.0)] {
             let configuration = HKWorkoutConfiguration()
             configuration.activityType = activity

@@ -110,7 +110,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Victory Lap";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Victory Lap reads your workouts, steps, and walking and running distance to create your year in review. Your data stays on this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Victory Lap reads your workouts, active energy, steps, flights climbed, and walking and running distance to create your year in review. Your data stays on this iPhone.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Victory Lap only reads from Apple Health. It does not add or change any Health data.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Victory Lap saves the cards you choose to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -131,7 +131,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Victory Lap";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Victory Lap reads your workouts, steps, and walking and running distance to create your year in review. Your data stays on this iPhone.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Victory Lap reads your workouts, active energy, steps, flights climbed, and walking and running distance to create your year in review. Your data stays on this iPhone.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Victory Lap only reads from Apple Health. It does not add or change any Health data.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Victory Lap saves the cards you choose to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
