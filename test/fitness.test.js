@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js';
-import { createFitnessParser, summarize, yearsFor } from '../src/fitness.js';
+import { createFitnessParser, openingYear, summarize, yearsFor } from '../src/fitness.js';
 import { importFitness } from '../src/import.js';
 import { demoSummary, describeCard, makeCards, personaFacts, renderCard } from '../src/cards.js';
 import { themes } from '../src/themes.js';
@@ -134,4 +134,13 @@ test('every theme draws every card with readable text', () => {
     }
     cards.forEach((card, i) => assert.doesNotMatch(renderCard(card, i, cards.length, theme), /NaN|undefined/));
   }
+});
+
+test('opens on the year that just ended during January', () => {
+  const years = ['2027', '2026', '2025'];
+  assert.equal(openingYear(years, new Date(2027, 0, 1)), '2026');
+  assert.equal(openingYear(years, new Date(2027, 0, 31)), '2026');
+  assert.equal(openingYear(years, new Date(2027, 1, 1)), '2027');
+  assert.equal(openingYear(years.slice(1), new Date(2027, 0, 1)), '2026');
+  assert.equal(openingYear(['2027'], new Date(2027, 0, 1)), '2027');
 });

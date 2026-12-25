@@ -200,6 +200,13 @@ export function yearsFor({ days, workouts }) {
   return [...new Set([...Object.keys(days), ...workouts.map(({ date }) => date)].map(date => date.slice(0, 4)))].sort().reverse();
 }
 
+// In January, people want the year that just ended, not the few days since.
+export function openingYear(years, today = new Date()) {
+  const [latest, before] = years;
+  const justStarted = today.getMonth() === 0 && latest === String(today.getFullYear());
+  return justStarted && before === String(latest - 1) ? before : latest;
+}
+
 const sportName = type => type.replace(/^HKWorkoutActivityType/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
 const weekday = date => new Date(Date.parse(date)).getUTCDay();
 

@@ -1,6 +1,6 @@
 import './style.css';
 import { demoSummary, describeCard, makeCards, personaFacts, renderCard, shortDate } from './cards.js';
-import { deduplicateWorkouts, summarize, yearsFor } from './fitness.js';
+import { deduplicateWorkouts, openingYear, summarize, yearsFor } from './fitness.js';
 import { native, readHealth, shareCards, writePersona } from './native.js';
 import { findTheme, themes } from './themes.js';
 
@@ -19,6 +19,8 @@ const dots = byId('dots');
 const previous = byId('previous');
 const next = byId('next');
 const connect = byId('connect');
+const loading = byId('loading');
+const refresh = byId('refresh');
 const leave = byId('leave');
 const missing = byId('missing');
 const shareSheet = byId('share-sheet');
@@ -30,6 +32,7 @@ let fitness;
 let cards = [];
 let index = 0;
 let lastRead = 0;
+let loadingTimer;
 let theme = findTheme(localStorage.getItem('theme'));
 
 // The app has a fixed layout, so a double tap or pinch should not zoom it. The website still zooms.
@@ -90,13 +93,28 @@ async function loadHealth() {
   return { days, workouts: deduplicateWorkouts(workouts), since };
 }
 
+// Covers the page while Health is read. The last step stays up until the cards are ready.
+function showLoading(show) {
+  clearInterval(loadingTimer);
+  loading.hidden = !show;
+  landing.inert = show;
+  results.inert = show;
+  if (!show) return;
+  const steps = ['Reading Apple Health…', 'Counting your workouts…', 'Adding up your miles…', 'Finding your best days…'];
+  const step = byId('loading-step');
+  step.textContent = steps.shift();
+  loadingTimer = setInterval(() => {
+    step.textContent = steps.shift();
+    if (!steps.length) clearInterval(loadingTimer);
+  }, 1800);
+}
+
 async function connectHealth() {
   if (connect.disabled) return;
   errorMessage.hidden = true;
   connect.disabled = true;
   demo.disabled = true;
-  status.textContent = 'Reading Apple Health…';
-  status.hidden = false;
+  showLoading(true);
   try {
     const data = await loadHealth();
     const years = yearsFor(data);
@@ -113,7 +131,7 @@ async function connectHealth() {
   } finally {
     connect.disabled = false;
     demo.disabled = false;
-    status.hidden = true;
+    showLoading(false);
   }
 }
 
@@ -136,6 +154,14 @@ async function refreshHealth() {
   return undefined;
 }
 
+// A quick read would only flash the loading screen, so keep it up long enough to be seen.
+async function refreshNow() {
+  errorMessage.hidden = true;
+  showLoading(true);
+  await Promise.all([refreshHealth(), new Promise(resolve => setTimeout(resolve, 900))]);
+  showLoading(false);
+}
+
 function fillYears(years) {
   yearInput.replaceChildren(...years.map(year => new Option(year, year)));
 }
@@ -143,8 +169,10 @@ function fillYears(years) {
 function showResults(data, years) {
   fitness = data;
   fillYears(years);
+  yearInput.value = openingYear(years);
   leave.textContent = data ? 'New export' : native ? 'Use my data' : 'Use my export';
   leave.hidden = Boolean(native && data);
+  refresh.hidden = !leave.hidden;
   landing.hidden = true;
   byId('masthead').hidden = true;
   results.hidden = false;
@@ -354,6 +382,7 @@ demo.addEventListener('click', () => {
   showResults(undefined, [demoSummary.year]);
 });
 leave.addEventListener('click', leaveResults);
+refresh.addEventListener('click', refreshNow);
 yearInput.addEventListener('change', () => refreshYear());
 previous.addEventListener('click', () => navigate(-1));
 next.addEventListener('click', () => navigate(1));
