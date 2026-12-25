@@ -47,6 +47,15 @@ summary { cursor: pointer; }
 #preview svg { display: block; width: 100%; height: auto; border-radius: 14px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* The ring only rotates, so it keeps moving while the page is busy adding up the year. */
+.loading { position: fixed; z-index: 3; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; background: var(--chrome); text-align: center; animation: fade-in .25s ease-out; }
+.loading h2 { margin: 30px 0 8px; font-size: 1.6rem; letter-spacing: -.03em; }
+.loading p { margin: 0; color: var(--muted); }
+.lap { position: relative; display: grid; place-items: center; width: 92px; height: 92px; color: var(--accent); font-size: 2rem; font-weight: 800; }
+.lap i { position: absolute; inset: 0; border: 6px solid rgb(255 255 255 / .12); border-top-color: var(--accent); border-radius: 50%; animation: lap 1s linear infinite; }
+@keyframes lap { to { transform: rotate(1turn); } }
+@keyframes fade-in { from { opacity: 0; } }
+
 /* The recap fills the screen: a toolbar, then the largest 9:16 card that fits. */
 .viewing, .viewing body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .viewing main { max-width: none; padding: 0; }
@@ -134,4 +143,4 @@ html:not(.asks-history) .history-tip, html:not(.native) .native-only, .native .w
 .native dialog :focus-visible { outline: none; }
 .native .masthead { padding-top: calc(16px + env(safe-area-inset-top)); }
 .viewing #status, .viewing #error { position: fixed; z-index: 2; right: 14px; bottom: calc(40px + env(safe-area-inset-bottom)); left: 14px; max-width: 460px; margin: auto; background: #1f2220; }
-@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation-duration: .01ms !important; transition: none !important; } .nudge svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation-duration: .01ms !important; transition: none !important; } .nudge svg, .lap i { animation: none !important; } }

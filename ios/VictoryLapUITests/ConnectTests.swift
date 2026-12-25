@@ -12,6 +12,7 @@ final class ConnectTests: XCTestCase {
         XCTAssertTrue(connect.waitForExistence(timeout: 20))
         capture("1 landing")
         connect.tap()
+        XCTAssertTrue(app.webViews.staticTexts["Building your year"].waitForExistence(timeout: 5), app.debugDescription)
 
         grantAccess(app, history: "All Recorded Data and Future Data")
 
@@ -26,6 +27,13 @@ final class ConnectTests: XCTestCase {
         }
         capture("4 last card")
         app.webViews.firstMatch.swipeRight()
+        waitUntilShown(app, "12,345 steps on jan 2")
+
+        app.webViews.buttons["Refresh from Apple Health"].tap()
+        capture("refreshing")
+        let share = app.webViews.buttons["Share"].firstMatch
+        let refreshed = expectation(for: NSPredicate { _, _ in share.exists && share.isHittable }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [refreshed], timeout: 20), .completed, "Refreshing should finish")
         waitUntilShown(app, "12,345 steps on jan 2")
 
         for (option, name) in [("This card", "5 share card"), ("All cards", "6 share all"), ("Slideshow video", "7 share video")] {
